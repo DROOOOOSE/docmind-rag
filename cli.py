@@ -20,25 +20,29 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 from docmind.config import Settings
-from docmind.pipeline import RAGPipelineV1
+from docmind.pipeline import RAGPipelineV1, RAGPipelineV2
 
 
-def cmd_index(pipeline: RAGPipelineV1) -> None:
+def cmd_index(pipeline: RAGPipelineV1, mode: str) -> None:
     stats = pipeline.build_index()
-    print(f"[OK] 索引构建完成！")
+    save_path = pipeline.settings.v2_index_path if mode == "v2" else pipeline.settings.index_path
+    print(f"[OK] {mode.upper()} 索引构建完成！")
     print(f"  - 文档数量: {stats.doc_count}")
     print(f"  - 切片数量: {stats.chunk_count}")
     print(f"  - 向量模型: {stats.embedder_name}")
     print(f"  - 构建耗时: {stats.elapsed_ms:.1f} ms")
-    print(f"  - 保存位置: {pipeline.settings.index_path}")
+    print(f"  - 保存位置: {save_path}")
 
 
-def cmd_ask(pipeline: RAGPipelineV1, question: str, top_k: int | None) -> None:
+def cmd_ask(pipeline: RAGPipelineV1, question: str, top_k: int | None, mode: str) -> None:
     results, retrieve_ms, stream = pipeline.answer_stream(question, top_k=top_k)
-    print(f"\n[检索完成] 耗时 {retrieve_ms:.1f} ms | 向量模型: {pipeline.embedder.name} | LLM: {pipeline.llm.name}")
+    extra = f" | Reranker: {pipeline.reranker.name}" if isinstance(pipeline, RAGPipelineV2) else ""
+    print(
+        f"\n[{mode.upper()} 检索完成] 耗时 {retrieve_ms:.1f} ms | 向量模型: {pipeline.embedder.name} | LLM: {pipeline.llm.name}{extra}"
+    )
     print("-" * 60)
     for idx, item in enumerate(results, start=1):
-        preview = item.chunk.text.replace("\n", " ")[:90]
+        preview = item.chunk.text.replace("\n", " ")[:95]
         print(f"  [{idx}] ({item.score:.4f}) {item.chunk.chunk_id} -> {preview}...")
     print("-" * 60)
     print("\n[回答]")
@@ -53,8 +57,8 @@ def cmd_ask(pipeline: RAGPipelineV1, question: str, top_k: int | None) -> None:
     print(f"\n\n[指标] 首字延迟 TTFT: {first_token_ms or 0:.1f} ms | 生成总耗时: {total_ms:.1f} ms")
 
 
-def cmd_chat(pipeline: RAGPipelineV1, top_k: int | None) -> None:
-    print("进入 DocMind RAG V1 交互问答模式（输入 exit 或 quit 退出）")
+def cmd_chat(pipeline: RAGPipelineV1, top_k: int | None, mode: str) -> None:
+    print(f"进入 DocMind RAG {mode.upper()} 交互问答模式（输入 exit 或 quit 退出）")
     while True:
         try:
             question = input("\n你 > ").strip()
@@ -66,7 +70,7 @@ def cmd_chat(pipeline: RAGPipelineV1, top_k: int | None) -> None:
         if question.lower() in {"exit", "quit", "q"}:
             print("已退出。")
             break
-        cmd_ask(pipeline, question, top_k=top_k)
+        cmd_ask(pipeline, question, top_k=top_k, mode=mode)
 
 
 def cmd_models(settings: Settings) -> None:
@@ -94,10 +98,11 @@ def cmd_models(settings: Settings) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="DocMind RAG V1 命令行工具")
+    parser = argparse.ArgumentParser(description="DocMind RAG 命令行工具（支持 V1 / V2 对比）")
+    parser.add_argument("--mode", choices=["v1", "v2"], default="v2", help="选择运行引擎版本（默认 v2）")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    subparsers.add_parser("index", help="读取 data/docs/ 并构建向量索引")
+    subparsers.add_parser("index", help="读取 data/docs/ 并构建索引")
     subparsers.add_parser("models", help="查看当前 API Key 可用的模型名称列表")
 
     ask_parser = subparsers.add_parser("ask", help="单次提问")
@@ -113,14 +118,14 @@ def main() -> None:
         cmd_models(settings)
         return
 
-    pipeline = RAGPipelineV1(settings)
+    pipeline = RAGPipelineV2(settings) if args.mode == "v2" else RAGPipelineV1(settings)
 
     if args.command == "index":
-        cmd_index(pipeline)
+        cmd_index(pipeline, mode=args.mode)
     elif args.command == "ask":
-        cmd_ask(pipeline, args.question, args.top_k)
+        cmd_ask(pipeline, args.question, args.top_k, mode=args.mode)
     elif args.command == "chat":
-        cmd_chat(pipeline, args.top_k)
+        cmd_chat(pipeline, args.top_k, mode=args.mode)
 
 
 if __name__ == "__main__":

@@ -47,12 +47,14 @@ class OpenAICompatLLM(BaseLLM):
         api_key: str,
         base_url: str,
         model: str,
+        api_mode: str = "auto",
         temperature: float = 0.2,
         timeout: int = 60,
     ) -> None:
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.model = model
+        self.api_mode = api_mode.lower()
         self.temperature = temperature
         self.timeout = timeout
         self.name = f"openai-compat:{model}"
@@ -140,6 +142,22 @@ class OpenAICompatLLM(BaseLLM):
                         yield delta
 
     def stream_chat(self, system_prompt: str, user_prompt: str) -> Iterator[str]:
+        if self.api_mode == "responses":
+            try:
+                yield from self._stream_responses_api(system_prompt, user_prompt)
+                return
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="ignore")
+                raise RuntimeError(f"LLM 请求失败 (/responses -> {exc.code}): {detail}") from exc
+
+        if self.api_mode == "chat":
+            try:
+                yield from self._stream_chat_completions(system_prompt, user_prompt)
+                return
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="ignore")
+                raise RuntimeError(f"LLM 请求失败 (/chat/completions -> {exc.code}): {detail}") from exc
+
         try:
             yield from self._stream_chat_completions(system_prompt, user_prompt)
             return
