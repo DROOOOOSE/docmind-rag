@@ -1,0 +1,86 @@
+[
+  {
+    "id": "q01",
+    "question": "生产环境用 Gunicorn 启动 FastAPI 时，workers 数量一般怎么设置？",
+    "expected_source": "01_fastapi_production.md",
+    "expected_keywords": ["CPU", "2 + 1", "UvicornWorker"]
+  },
+  {
+    "id": "q02",
+    "question": "经过 Nginx 反向代理后 SSE 流式输出卡住一次性弹出文字是什么原因，怎么解决？",
+    "expected_source": "01_fastapi_production.md",
+    "expected_keywords": ["proxy_buffering", "X-Accel-Buffering"]
+  },
+  {
+    "id": "q03",
+    "question": "在 FastAPI 的 async 路由里调用同步阻塞代码会有什么后果，应该怎么改？",
+    "expected_source": "01_fastapi_production.md",
+    "expected_keywords": ["事件循环", "asyncio.to_thread"]
+  },
+  {
+    "id": "q04",
+    "question": "深度推理模型输出很慢，为什么超过 60 秒会被 Nginx 断开连接？",
+    "expected_source": "01_fastapi_production.md",
+    "expected_keywords": ["proxy_read_timeout", "300s"]
+  },
+  {
+    "id": "q05",
+    "question": "查询根本不存在的数据导致请求全部打到数据库属于什么缓存故障，怎么防？",
+    "expected_source": "02_redis_caching.md",
+    "expected_keywords": ["缓存穿透", "布隆过滤器"]
+  },
+  {
+    "id": "q06",
+    "question": "大量 Redis Key 同时失效引发雪崩怎么预防？",
+    "expected_source": "02_redis_caching.md",
+    "expected_keywords": ["缓存雪崩", "随机"]
+  },
+  {
+    "id": "q07",
+    "question": "Redis 删除大 Key 时为什么不建议直接用 DEL，应该用什么命令？",
+    "expected_source": "02_redis_caching.md",
+    "expected_keywords": ["UNLINK", "单线程"]
+  },
+  {
+    "id": "q08",
+    "question": "纯缓存场景下 Redis 的 maxmemory-policy 推荐选哪个策略？",
+    "expected_source": "02_redis_caching.md",
+    "expected_keywords": ["allkeys-lru"]
+  },
+  {
+    "id": "q09",
+    "question": "混合检索中 RRF 倒数排名融合的常数 k 通常取多少，为什么不直接把向量分和 BM25 分相加？",
+    "expected_source": "03_rag_architecture.md",
+    "expected_keywords": ["60", "量纲"]
+  },
+  {
+    "id": "q10",
+    "question": "评估 RAG 回答有没有产生幻觉，应该看什么生成层指标？",
+    "expected_source": "03_rag_architecture.md",
+    "expected_keywords": ["Faithfulness", "忠实度"]
+  },
+  {
+    "id": "q11",
+    "question": "网页上 AI 回复半天不吐字，过了十几秒突然一整段全蹦出来，排查方向是什么？",
+    "expected_source": "01_fastapi_production.md",
+    "expected_keywords": ["proxy_buffering", "X-Accel-Buffering"]
+  },
+  {
+    "id": "q12",
+    "question": "怎么防止黑客用不存在的非法编号频繁请求把 MySQL 压垮？",
+    "expected_source": "02_redis_caching.md",
+    "expected_keywords": ["缓存穿透", "布隆过滤器"]
+  },
+  {
+    "id": "q13",
+    "question": "线上服务内存打满后，希望只淘汰设置了寿命的旧条目而保留永久数据，该怎么配置？",
+    "expected_source": "02_redis_caching.md",
+    "expected_keywords": ["volatile-lru"]
+  },
+  {
+    "id": "q14",
+    "question": "如何量化大模型是不是在脱离文档瞎编胡说？",
+    "expected_source": "03_rag_architecture.md",
+    "expected_keywords": ["Faithfulness", "忠实度"]
+  }
+]
